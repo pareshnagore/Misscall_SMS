@@ -32,7 +32,14 @@
             </intent-filter>
         </receiver>
 
-        <service android:name=".SmsSenderService" android:exported="false"/>
+        <!-- Sent / delivery receipts for our own replies (explicit PendingIntents only). -->
+        <receiver android:name=".SmsStatusReceiver" android:exported="false"/>
+
+        <!-- Safety net: re-replies if the app was killed before the reply went out. -->
+        <service
+            android:name=".MissedCallJobService"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE"/>
 
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

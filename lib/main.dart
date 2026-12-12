@@ -273,6 +273,51 @@ class _SmsLogPageState extends State<SmsLogPage> {
     return "${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}";
   }
 
+  // A reply can be stamped a moment before or after the call-log row it belongs to
+  // (the send is triggered from the phone-state broadcast), so accept a near match.
+  bool _matches(Map<String, dynamic> log, Map<String, dynamic> call) {
+    if (log['number'] != call['number']) return false;
+    final a = (log['timestamp'] as num?)?.toInt() ?? 0;
+    final b = (call['timestamp'] as num?)?.toInt() ?? 0;
+    return a == b || (a - b).abs() <= 120000;
+  }
+
+  IconData statusIcon(String status) {
+    switch (status) {
+      case 'delivered':
+      case 'sent':
+      case 'success':
+        return Icons.check_circle;
+      case 'failed':
+      case 'failure':
+        return Icons.error;
+      case 'pending':
+        return Icons.schedule;
+      case 'skipped':
+        return Icons.block;
+      default:
+        return Icons.sms_failed;
+    }
+  }
+
+  Color statusColor(String status) {
+    switch (status) {
+      case 'delivered':
+      case 'sent':
+      case 'success':
+        return Colors.green;
+      case 'failed':
+      case 'failure':
+        return Colors.red;
+      case 'pending':
+        return Colors.orange;
+      case 'skipped':
+        return Colors.blueGrey;
+      default:
+        return Colors.grey;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -288,37 +333,43 @@ class _SmsLogPageState extends State<SmsLogPage> {
                   itemBuilder: (context, index) {
                     final call = missedCalls[index]; // already sorted, latest first
                     final smsEntry = smsLog.firstWhere(
-                      (log) => log['number'] == call['number'] && log['timestamp'] == call['timestamp'],
+                      (log) => _matches(log, call),
                       orElse: () => {},
                     );
-                    final status = smsEntry.isNotEmpty ? smsEntry['status'] : 'not sent';
+                    final status = (smsEntry['status'] as String?) ?? 'not sent';
+                    final reason = smsEntry['reason'] as String?;
+                    final sentTime = (smsEntry['sent_time'] as num?)?.toInt();
                     return Card(
                       margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       child: ListTile(
                         leading: Icon(
-                          status == 'success'
-                              ? Icons.check_circle
-                              : (status == 'failure' ? Icons.error : Icons.sms_failed),
-                          color: status == 'success'
-                              ? Colors.green
-                              : (status == 'failure' ? Colors.red : Colors.grey),
+                          statusIcon(status),
+                          color: statusColor(status),
                         ),
                         title: Text(call['number'] ?? ''),
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(formatTimestamp(call['timestamp'])),
-                            if (status == 'success' && smsEntry['sent_time'] != null)
+                            if (sentTime != null)
                               Padding(
                                 padding: const EdgeInsets.only(top: 4.0),
                                 child: Text(
-                                  'SMS sent at: ${formatTimestamp(smsEntry['sent_time'])}',
+                                  'SMS sent at: ${formatTimestamp(sentTime)}',
                                   style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+                                ),
+                              ),
+                            if (reason != null && reason.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4.0),
+                                child: Text(
+                                  reason,
+                                  style: TextStyle(fontSize: 12, color: Colors.red[700]),
                                 ),
                               ),
                           ],
                         ),
-                        trailing: Text(status ?? '', style: TextStyle(fontWeight: FontWeight.bold)),
+                        trailing: Text(status, style: TextStyle(fontWeight: FontWeight.bold)),
                       ),
                     );
                   },

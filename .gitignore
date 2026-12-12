@@ -43,3 +43,15 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Never commit these: real phone numbers exported from the app's log,
+# shareable build artefacts (upload as GitHub Release assets instead),
+# signing material, and unused source artwork.
+backup_sms_log.csv
+*.apk
+*.aab
+android/key.properties
+**/*.jks
+**/*.keystore
+Icon candidates/
+plugins/*/pubspec.lock

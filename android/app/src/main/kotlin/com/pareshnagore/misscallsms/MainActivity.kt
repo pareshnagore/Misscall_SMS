@@ -1,4 +1,4 @@
-package com.example.misscall_sms_app
+package com.pareshnagore.misscallsms
 
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
